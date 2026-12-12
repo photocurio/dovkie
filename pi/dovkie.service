@@ -1,0 +1,15 @@
+[Unit]
+Description=Dovkie web player for Lyrion
+After=network-online.target lyrionmusicserver.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/node /opt/dovkie/server.js
+Environment=LMS=http://127.0.0.1:9000
+Environment=PORT=8080
+DynamicUser=yes
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
