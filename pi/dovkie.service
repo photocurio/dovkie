@@ -6,8 +6,10 @@ Wants=network-online.target
 [Service]
 ExecStart=/usr/bin/node /opt/dovkie/server.js
 Environment=LMS=http://127.0.0.1:9000
-Environment=PORT=8080
+Environment=PORT=80
 DynamicUser=yes
+# Lets Dovkie use port 80 without running as root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=always
 RestartSec=5
 

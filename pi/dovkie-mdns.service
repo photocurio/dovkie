@@ -1,0 +1,18 @@
+# Announces dovkie.local on the network, pointing at this Pi, alongside its
+# own hostname. Needs avahi-utils.
+[Unit]
+Description=Announce dovkie.local
+After=avahi-daemon.service network-online.target
+Wants=network-online.target
+Requires=avahi-daemon.service
+
+[Service]
+ExecStart=/bin/sh -c 'exec /usr/bin/avahi-publish --address --no-reverse dovkie.local "$(hostname -I | cut -d" " -f1)"'
+# Not DynamicUser: D-Bus can't look up systemd's temporary users, and
+# avahi-publish talks to Avahi over D-Bus.
+User=nobody
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

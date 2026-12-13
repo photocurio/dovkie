@@ -57,10 +57,11 @@ user `peter`; set `DOVKIE_HOST=user@address` to deploy elsewhere.
 ssh-copy-id peter@192.168.4.38
 ```
 
-**On the Pi**, install Node and make the install folder yours:
+**On the Pi**, install Node and Avahi's tools, and make the install folder
+yours:
 
 ```bash
-sudo apt install -y nodejs
+sudo apt install -y nodejs avahi-utils
 sudo mkdir -p /opt/dovkie && sudo chown peter:peter /opt/dovkie
 ```
 
@@ -74,12 +75,16 @@ npm run deploy
 **On the Pi**, install and start the services:
 
 ```bash
-sudo cp /opt/dovkie/pi/dovkie.service /opt/dovkie/pi/dovkie-restart.* /etc/systemd/system/
+sudo cp /opt/dovkie/pi/dovkie*.service /opt/dovkie/pi/dovkie-restart.path /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now dovkie dovkie-restart.path
+sudo systemctl enable --now dovkie dovkie-restart.path dovkie-mdns
 ```
 
-Then open `http://192.168.4.38:8080`.
+Then open `http://dovkie.local`, or `http://192.168.4.38` on devices that
+don't resolve `.local` names (some Android phones and Windows PCs).
+
+On the Pi, Dovkie listens on port 80 (plain HTTP). `dovkie-mdns` announces
+the name `dovkie.local` alongside the Pi's own hostname.
 
 ## Deploy
 
