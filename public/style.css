@@ -103,6 +103,13 @@ button.card { background: none; border: 0; padding: 0; }
 }
 .row:hover { background: var(--panel); }
 .num { color: var(--muted); width: 2ch; text-align: right; }
+/* The playing track */
+.tracks li.current .row { background: var(--panel); }
+.tracks li.current .name { color: var(--accent); font-weight: 600; }
+.tracks li.current .num { color: var(--accent); }
+.episodes > li.current .name { color: var(--accent); }
+.episodes > li.current .name::after { content: " · playing"; font-weight: 400; }
+a.now[href]:hover .track { text-decoration: underline; }
 .name { flex: 1; min-width: 0; }
 .time { color: var(--muted); font-variant-numeric: tabular-nums; }
 

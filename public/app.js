@@ -3,7 +3,7 @@
 // page is never reloaded but every page can be bookmarked or reloaded.
 
 import { home, releases, release, radio, show } from "./pages.js"
-import { startBar, command } from "./bar.js"
+import { startBar, command, highlightTrack } from "./bar.js"
 
 const routes = [
 	[ /^\/$/, home ],
@@ -33,6 +33,7 @@ async function render () {
 	page.innerHTML = result.html
 	document.title = result.title ? result.title + " · Dovkie" : "Dovkie"
 	if ( result.bind ) result.bind( page )
+	highlightTrack()
 	for ( const a of document.querySelectorAll( "header nav a" ) ) {
 		a.classList.toggle( "active", url.pathname.startsWith( a.getAttribute( "href" ) ) )
 	}

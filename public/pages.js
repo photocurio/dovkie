@@ -109,7 +109,7 @@ export async function release ( [ id ] ) {
 			</div>
 		</section>
 		<ol class="tracks">${list.map( function ( t, i ) {
-			return `<li><button class="row" ${cmdAttr( [ "playlistcontrol", "cmd:load", "album_id:" + id, "play_index:" + i ] )}>
+			return `<li data-track="${t.id}"><button class="row" ${cmdAttr( [ "playlistcontrol", "cmd:load", "album_id:" + id, "play_index:" + i ] )}>
 				<span class="num">${esc( t.tracknum || i + 1 )}</span>
 				<span class="name">${esc( t.title )}</span>
 				<span class="time">${clock( t.duration )}</span>
@@ -167,7 +167,7 @@ export async function show ( [ id ] ) {
 		</section>
 		<ul class="episodes">${episodes.map( function ( ep ) {
 			const songs = parseLrc( ep.lyrics ).filter( function ( l ) { return !l.header } )
-			return `<li>
+			return `<li data-track="${ep.id}">
 				<div class="episode">
 					<button class="primary" ${cmdAttr( [ "playlistcontrol", "cmd:load", "track_id:" + ep.id ] )}>Play</button>
 					<span class="name">${esc( ep.title )}</span>

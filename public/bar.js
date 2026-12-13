@@ -4,7 +4,7 @@
 // selected player's; Lyrion keeps each player's volume separate, even when
 // they're synced.
 
-import { rpc } from "./lms.js"
+import { rpc, loadLibrary } from "./lms.js"
 import { esc, clock, parseLrc } from "./pages.js"
 
 const bar = document.getElementById( "bar" )
@@ -25,14 +25,14 @@ export async function command ( cmd ) {
 
 export async function startBar () {
 	bar.innerHTML = `
-		<div class="now">
+		<a class="now" title="Show this release">
 			<img class="art" alt="">
 			<div class="meta">
 				<div class="track"></div>
 				<div class="song"></div>
 				<div class="artist"></div>
 			</div>
-		</div>
+		</a>
 		<div class="controls">
 			<button data-act="prev" title="Previous track">⏮</button>
 			<button data-act="back" title="Back 30 seconds">−30</button>
@@ -115,7 +115,7 @@ async function refresh () {
 	const asked = player
 	let reply
 	try {
-		reply = await rpc( asked, [ "status", "-", 1, "tags:alKdw" ] )
+		reply = await rpc( asked, [ "status", "-", 1, "tags:aelKdw" ] )
 	} catch ( err ) {
 		return
 	}
@@ -159,6 +159,8 @@ function draw () {
 		? `/music/current/cover_96x96_f.jpg?player=${encodeURIComponent( player )}&id=${track.id}&t=${encodeURIComponent( track.title || "" )}`
 		: "/no-cover.svg"
 	if ( art.getAttribute( "src" ) !== src ) art.src = src
+	linkToAlbum( track.album_id )
+	highlightTrack()
 	bar.querySelector( ".play" ).textContent = status.mode === "play" ? "⏸" : "▶"
 	bar.querySelector( ".play" ).title = status.mode === "play" ? "Pause" : "Play"
 	lrc = parseLrc( track.lyrics ).filter( function ( l ) { return !l.header } )
@@ -181,4 +183,28 @@ function drawTime () {
 	let song = ""
 	for ( const l of lrc ) if ( l.time <= now ) song = l.text
 	bar.querySelector( ".song" ).textContent = song
+}
+
+// The cover and title link to the playing release, or to the show page for a
+// radio episode. Live streams have no album, so no link.
+let showIds
+async function linkToAlbum ( albumId ) {
+	const now = bar.querySelector( ".now" )
+	if ( !albumId ) return now.removeAttribute( "href" )
+	if ( !showIds ) {
+		try {
+			showIds = new Set( ( await loadLibrary() ).shows.map( function ( a ) { return String( a.id ) } ) )
+		} catch ( err ) {
+			return
+		}
+	}
+	now.setAttribute( "href", ( showIds.has( String( albumId ) ) ? "/radio/" : "/release/" ) + albumId )
+}
+
+// Marks the playing track wherever the current page lists it.
+export function highlightTrack () {
+	const id = String( ( ( status.playlist_loop || [] )[0] || {} ).id ?? "" )
+	for ( const el of document.querySelectorAll( "[data-track]" ) ) {
+		el.classList.toggle( "current", el.dataset.track === id )
+	}
 }
