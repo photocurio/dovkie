@@ -1,6 +1,6 @@
 // One function per page. Each returns { title, html, bind? }.
 
-import { rpc, coverUrl, loadLibrary, findAlbum, resetLibrary } from "./lms.js"
+import { rpc, coverUrl, loadLibrary, loadGenres, findAlbum, resetLibrary } from "./lms.js"
 
 export function esc ( s ) {
 	return String( s ?? "" ).replace( /[&<>"']/g, function ( c ) {
@@ -65,6 +65,31 @@ const SORTS = {
 	title: [ "Title", function ( a, b ) { return cmp( a.album, b.album ) || cmp( a.artist, b.artist ) } ],
 	artist: [ "Artist", function ( a, b ) { return cmp( a.artist, b.artist ) || ( +a.year - +b.year ) || cmp( a.album, b.album ) } ],
 	year: [ "Year", function ( a, b ) { return ( ( +b.year || 0 ) - ( +a.year || 0 ) ) || cmp( a.artist, b.artist ) || cmp( a.album, b.album ) } ],
+	genre: [ "Genre" ], // grouped instead of sorted; see byGenre()
+}
+
+// Releases grouped by genre, with the ones that need fixing first: albums
+// with no genre, then albums whose tracks disagree. Within a group, by artist.
+async function byGenre ( list ) {
+	const genres = await loadGenres()
+	const groups = new Map()
+	function add ( name, album ) {
+		if ( !groups.has( name ) ) groups.set( name, [] )
+		groups.get( name ).push( album )
+	}
+	for ( const album of list ) {
+		const set = genres.get( String( album.id ) ) || new Set( [ "" ] )
+		const named = [ ...set ].filter( Boolean )
+		if ( !named.length ) add( "No genre", album )
+		else if ( set.size > 1 ) add( "Mixed genres", album )
+		else add( named[0], album )
+	}
+	const first = [ "No genre", "Mixed genres" ].filter( function ( n ) { return groups.has( n ) } )
+	const rest = [ ...groups.keys() ].filter( function ( n ) { return !first.includes( n ) } ).sort( cmp )
+	return first.concat( rest ).map( function ( name ) {
+		const albums = groups.get( name ).sort( SORTS.artist[1] )
+		return `<h2 class="group">${esc( name )} <small>${albums.length}</small></h2>${grid( albums )}`
+	} ).join( "" )
 }
 
 function cmp ( a, b ) {
@@ -75,14 +100,15 @@ function cmp ( a, b ) {
 
 export async function releases ( params, query ) {
 	const sort = SORTS[query.get( "sort" )] ? query.get( "sort" ) : "title"
-	const list = ( await loadLibrary() ).releases.slice().sort( SORTS[sort][1] )
+	const list = ( await loadLibrary() ).releases.slice()
 	const links = Object.entries( SORTS ).map( function ( [ key, [ label ] ] ) {
 		return `<a href="/releases?sort=${key}" class="${key === sort ? "active" : ""}">${label}</a>`
 	} ).join( "" )
 	return {
 		title: "Releases",
 		html: `<div class="heading"><h1>Releases <small>${list.length}</small></h1>
-			<nav class="sort">Sort by ${links}</nav></div>${grid( list )}`,
+			<nav class="sort">Sort by ${links}</nav></div>
+			${sort === "genre" ? await byGenre( list ) : grid( list.sort( SORTS[sort][1] ) )}`,
 	}
 }
 

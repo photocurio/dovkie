@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Genre tagger · Dovkie</title>
+	<link rel="stylesheet" href="/style.css">
+	<script type="module" src="/app.js"></script>
+</head>
+<body>
+	<aside id="genres" aria-label="Genres"></aside>
+	<main>
+		<header class="top">
+			<h1>Genre tagger</h1>
+			<p class="sub">Drag albums onto a genre, or select some and click a genre.
+				Click an artist's name to select all their albums.</p>
+			<p id="status" class="status" aria-live="polite"></p>
+		</header>
+		<div id="albums"><p class="sub">Reading your library…</p></div>
+		<p class="sub foot">Changes are saved to the files in your Music folder straight away.
+			After Syncthing has copied them to the Pi, press
+			<strong>Look for new and changed music</strong> on Dovkie's Admin page.</p>
+	</main>
+</body>
+</html>

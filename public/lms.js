@@ -42,9 +42,32 @@ export function loadLibrary () {
 	return library
 }
 
+// Each album's genres. Lyrion's album list has no genre, so this reads every
+// track's genre (one request, about 2,300 tracks) and groups them by album.
+// Only the genre sort needs it, so it loads on first use.
+let genres
+
+export function loadGenres () {
+	if ( !genres ) {
+		genres = rpc( "", [ "titles", 0, 100000, "tags:eg" ] ).then( function ( r ) {
+			const byAlbum = new Map()
+			for ( const t of r.titles_loop || [] ) {
+				const g = t.genre && t.genre !== "No Genre" ? t.genre : ""
+				const id = String( t.album_id )
+				if ( !byAlbum.has( id ) ) byAlbum.set( id, new Set() )
+				byAlbum.get( id ).add( g )
+			}
+			return byAlbum
+		} )
+		genres.catch( function () { genres = undefined } )
+	}
+	return genres
+}
+
 // Called after a rescan, so the next page loads the library afresh.
 export function resetLibrary () {
 	library = undefined
+	genres = undefined
 }
 
 export async function findAlbum ( id ) {

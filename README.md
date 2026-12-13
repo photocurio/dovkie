@@ -51,6 +51,28 @@ On a Mac, macOS may block Node from reaching other machines on your network
 (`EHOSTUNREACH`). Allow your terminal app under System Settings → Privacy &
 Security → Local Network.
 
+## Genre tagger (on the Mac)
+
+`tagger/` is a separate page that runs on your Mac, not the Pi. It sets the
+genre on whole albums by drag and drop, using only the genres listed in
+`tagger/genres.json`.
+
+```
+pip3 install --user mutagen   # once: the library that reads and writes tags
+npm run tagger                # then open http://localhost:8090
+```
+
+- Drag an album onto a genre, or select albums and click a genre. Click an
+  artist's name to select all of their albums.
+- Albums with no genre, mixed genres, or a genre outside your list are shown
+  first.
+- It writes the genre tag into the files in `~/Documents/Music` (set `MUSIC`
+  to use another folder) and changes nothing else. The `Radio` folder is left
+  alone.
+- Syncthing copies the changes to the Pi. Then press **Look for new and
+  changed music** on Dovkie's Admin page.
+- It only listens on this Mac (127.0.0.1), and only answers its own page.
+
 ## Install on the Pi
 
 These steps are needed once. They assume the Pi is at `192.168.4.38` with

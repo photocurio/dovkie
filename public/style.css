@@ -180,3 +180,6 @@ a.now[href]:hover .track { text-decoration: underline; }
 .rescan { display: grid; gap: 1rem; max-width: 40rem; }
 .rescan .sub { margin: 0.35rem 0 0; font-size: 0.9rem; }
 .progress { min-height: 1.5em; }
+
+h2.group { font-size: 1.05rem; margin: 1.75rem 0 0.75rem; }
+h2.group small { color: var(--muted); font-weight: 400; }
