@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<!-- A dovekie (little auk): a small black-and-white seabird -->
+	<rect width="64" height="64" rx="14" fill="#f08a5d"/>
+	<!-- back and head -->
+	<path d="M11 41 C11 28 20 20 31 20 C34 13 40 10 46 12 C51 14 53 19 52 24 L58 26 L52 28 C51 33 48 36 45 38 C40 46 30 50 21 49 C15 48 11 45 11 41 Z" fill="#1b1b1b"/>
+	<!-- white belly -->
+	<path d="M45 34 C44 42 35 49 23 48 C17 47.5 13 45 12.5 42 C20 44 33 41 45 34 Z" fill="#fff"/>
+	<!-- eye -->
+	<circle cx="46" cy="20" r="2" fill="#fff"/>
+	<!-- feet -->
+	<path d="M27 49 L25 55 M33 48 L32 55" stroke="#1b1b1b" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
