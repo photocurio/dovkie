@@ -19,7 +19,7 @@ COPYFILE_DISABLE=1 tar czf - server.js public pi |
 printf "Waiting for Dovkie to restart"
 sleep 2
 for i in 1 2 3 4 5 6 7 8 9 10; do
-	if curl -s -m 3 "$URL/jsonrpc.js" \
+	if curl -s -m 3 -H "Content-Type: application/json" "$URL/jsonrpc.js" \
 		-d '{"id":1,"method":"slim.request","params":["",["version","?"]]}' | grep -q '"_version"'; then
 		echo
 		echo "✓ Dovkie is up at $URL"
