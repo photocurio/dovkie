@@ -2,7 +2,7 @@
 // { title, html, bind }. Internal links change the URL with pushState, so the
 // page is never reloaded but every page can be bookmarked or reloaded.
 
-import { home, releases, release, radio, show, esc } from "./pages.js"
+import { home, releases, release, radio, show, admin, esc } from "./pages.js"
 import { startBar, command, highlightTrack } from "./bar.js"
 
 const routes = [
@@ -11,6 +11,7 @@ const routes = [
 	[ /^\/release\/(\d+)\/?$/, release ],
 	[ /^\/radio\/?$/, radio ],
 	[ /^\/radio\/(\d+)\/?$/, show ],
+	[ /^\/admin\/?$/, admin ],
 ]
 
 const page = document.getElementById( "page" )

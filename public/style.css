@@ -172,3 +172,11 @@ a.now[href]:hover .track { text-decoration: underline; }
 	.volumes input { width: 100%; }
 	.grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
+
+/* Admin */
+.stats { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.5rem; margin: 0 0 1.5rem; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rescan { display: grid; gap: 1rem; max-width: 40rem; }
+.rescan .sub { margin: 0.35rem 0 0; font-size: 0.9rem; }
+.progress { min-height: 1.5em; }

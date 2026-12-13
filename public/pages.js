@@ -1,6 +1,6 @@
 // One function per page. Each returns { title, html, bind? }.
 
-import { rpc, coverUrl, loadLibrary, findAlbum } from "./lms.js"
+import { rpc, coverUrl, loadLibrary, findAlbum, resetLibrary } from "./lms.js"
 
 export function esc ( s ) {
 	return String( s ?? "" ).replace( /[&<>"']/g, function ( c ) {
@@ -195,4 +195,116 @@ export function parseLrc ( text ) {
 		} )
 	}
 	return out
+}
+
+// Admin: library totals and Lyrion's two rescans. While a scan runs, the page
+// asks Lyrion for its progress every 1.5 seconds.
+async function libraryStats () {
+	const [ status, genres ] = await Promise.all( [
+		rpc( "", [ "serverstatus", 0, 0 ] ),
+		rpc( "", [ "genres", 0, 1000 ] ),
+	] )
+	const radio = ( genres.genres_loop || [] ).find( function ( g ) { return g.genre === "Radio" } )
+	const episodes = radio ? ( await rpc( "", [ "titles", 0, 0, "genre_id:" + radio.id ] ) ).count || 0 : 0
+	const last = +status.lastscan ? new Date( status.lastscan * 1000 ).toLocaleString() : "never"
+	return `<dl class="stats">
+		<dt>Albums</dt><dd>${esc( status["info total albums"] )}</dd>
+		<dt>Songs</dt><dd>${esc( status["info total songs"] )}</dd>
+		<dt>Radio episodes</dt><dd>${esc( episodes )}</dd>
+		<dt>Last scan</dt><dd>${esc( last )}</dd>
+	</dl>`
+}
+
+function progressText ( p ) {
+	const steps = String( p.steps || "" ).split( "," ).filter( Boolean )
+	const step = steps[ steps.length - 1 ]
+	if ( !step ) return "Starting…"
+	// Lyrion's internal step names, in plain words.
+	const name = /^(directory|discovering|cleanup|playlist)/.test( step ) ? "Looking for changed files"
+		: /^(dboptimize|precache|cleanup)/.test( step ) ? "Tidying up the database"
+		: /^(plugin|contributor|album|artwork)/i.test( step ) ? "Updating artwork and search"
+		: "Reading music files"
+	return `${name}, ${Math.round( +p[step] || 0 )}%`
+}
+
+export async function admin () {
+	return {
+		title: "Admin",
+		html: `<h1>Library</h1>
+			<div id="stats">${await libraryStats()}</div>
+			<h1>Rescan</h1>
+			<div class="rescan">
+				<div>
+					<button class="primary" data-scan="rescan">Look for new and changed music</button>
+					<p class="sub">Picks up added, changed and deleted files. Use this after syncing from your Mac.</p>
+				</div>
+				<div>
+					<button data-scan="wipecache">Clear library and rescan everything</button>
+					<p class="sub">Rebuilds the library from scratch. Slower, and every album gets a new number, so saved release links stop working.</p>
+				</div>
+			</div>
+			<p id="progress" class="progress" aria-live="polite"></p>`,
+		bind ( el ) {
+			const buttons = el.querySelectorAll( "[data-scan]" )
+			const progress = el.querySelector( "#progress" )
+			let polling = false
+
+			function busy ( on ) {
+				for ( const b of buttons ) b.disabled = on
+			}
+
+			async function poll () {
+				if ( polling ) return
+				polling = true
+				busy( true )
+				let wasScanning = false
+				while ( el.isConnected ) {
+					let p
+					try {
+						p = await rpc( "", [ "rescanprogress" ] )
+					} catch ( err ) {
+						progress.textContent = "Can't reach Lyrion: " + err.message
+						break
+					}
+					if ( +p.rescan ) {
+						wasScanning = true
+						progress.textContent = "Scanning. " + progressText( p )
+					} else {
+						if ( wasScanning ) {
+							resetLibrary()
+							shuffled = undefined
+							shown = 6
+							progress.textContent = p.lastscanfailed ? "Scan failed: " + p.lastscanfailed : "Scan finished."
+							el.querySelector( "#stats" ).innerHTML = await libraryStats()
+						}
+						break
+					}
+					await new Promise( function ( r ) { setTimeout( r, 1500 ) } )
+				}
+				busy( false )
+				polling = false
+			}
+
+			for ( const b of buttons ) {
+				b.addEventListener( "click", async function () {
+					const cmd = b.dataset.scan
+					if ( cmd === "wipecache" && !confirm( "Clear Lyrion's library and rescan everything? Saved release links will stop working." ) ) return
+					busy( true )
+					progress.textContent = "Starting…"
+					try {
+						await rpc( "", [ cmd ] )
+					} catch ( err ) {
+						progress.textContent = "Couldn't start the scan: " + err.message
+						busy( false )
+						return
+					}
+					// Give Lyrion a moment to start before the first progress check.
+					await new Promise( function ( r ) { setTimeout( r, 1000 ) } )
+					poll()
+				} )
+			}
+
+			poll() // shows progress if a scan is already running
+		},
+	}
 }

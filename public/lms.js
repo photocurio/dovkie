@@ -42,6 +42,11 @@ export function loadLibrary () {
 	return library
 }
 
+// Called after a rescan, so the next page loads the library afresh.
+export function resetLibrary () {
+	library = undefined
+}
+
 export async function findAlbum ( id ) {
 	const { releases, shows } = await loadLibrary()
 	return releases.concat( shows ).find( function ( a ) { return String( a.id ) === String( id ) } )
