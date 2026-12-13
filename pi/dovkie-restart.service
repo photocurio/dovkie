@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart Dovkie after a deploy
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl restart dovkie.service

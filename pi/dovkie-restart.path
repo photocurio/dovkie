@@ -1,0 +1,10 @@
+# Restarts Dovkie after a deploy. deploy.sh writes /opt/dovkie/.deployed last,
+# once all files are copied, so there's one restart per deploy and no sudo.
+[Unit]
+Description=Restart Dovkie after a deploy
+
+[Path]
+PathChanged=/opt/dovkie/.deployed
+
+[Install]
+WantedBy=multi-user.target

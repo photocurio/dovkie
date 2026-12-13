@@ -48,18 +48,52 @@ Security → Local Network.
 
 ## Install on the Pi
 
-On the Pi that runs Lyrion:
+These steps are needed once. They assume the Pi is at `192.168.4.38` with
+user `peter`; set `DOVKIE_HOST=user@address` to deploy elsewhere.
+
+**On your Mac**, so deploys don't ask for a password:
 
 ```bash
-sudo apt install nodejs
-sudo mkdir -p /opt/dovkie
-sudo cp -r server.js public /opt/dovkie/
-sudo cp pi/dovkie.service /etc/systemd/system/
-sudo systemctl enable --now dovkie
+ssh-copy-id peter@192.168.4.38
 ```
 
-Then open `http://<pi address>:8080`. To update, copy the files again and
-run `sudo systemctl restart dovkie`.
+**On the Pi**, install Node and make the install folder yours:
+
+```bash
+sudo apt install -y nodejs
+sudo mkdir -p /opt/dovkie && sudo chown peter:peter /opt/dovkie
+```
+
+**On your Mac**, copy Dovkie over (it says Dovkie didn't answer the first
+time; that's expected):
+
+```bash
+npm run deploy
+```
+
+**On the Pi**, install and start the services:
+
+```bash
+sudo cp /opt/dovkie/pi/dovkie.service /opt/dovkie/pi/dovkie-restart.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dovkie dovkie-restart.path
+```
+
+Then open `http://192.168.4.38:8080`.
+
+## Deploy
+
+```bash
+npm run deploy
+```
+
+This copies `server.js`, `public/` and `pi/` to `/opt/dovkie` on the Pi,
+then writes `/opt/dovkie/.deployed`. A systemd watcher
+(`dovkie-restart.path`) sees that file change and restarts Dovkie, so no sudo
+is needed. The script waits until Dovkie answers and prints ✓ or ✗.
+
+If you change a file in `pi/`, copy it into `/etc/systemd/system/` again and
+run `sudo systemctl daemon-reload`.
 
 There's no login: anyone on your network can use it, as with Lyrion itself.
 Don't expose it to the internet.

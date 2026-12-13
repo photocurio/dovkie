@@ -37,8 +37,10 @@ async function proxy ( req, res ) {
 			headers: body ? { "Content-Type": "application/json" } : {},
 			body,
 		} )
+		// fetch() unpacks compressed replies, so Lyrion's content-length (the
+		// compressed size) would be wrong here and is left out.
 		const headers = {}
-		for ( const h of [ "content-type", "content-length", "cache-control", "last-modified" ] ) {
+		for ( const h of [ "content-type", "cache-control", "last-modified" ] ) {
 			const v = upstream.headers.get( h )
 			if ( v ) headers[h] = v
 		}

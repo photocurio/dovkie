@@ -1,8 +1,8 @@
 // The player bar at the bottom of every page: what's playing, transport
 // buttons, seek, volume, and the switch between players. It asks Lyrion for
-// the selected player's status every 2 seconds. When players are synced,
-// each one in the group gets its own volume slider, since Lyrion keeps their
-// volumes separate.
+// the selected player's status every 2 seconds. The volume slider is the
+// selected player's; Lyrion keeps each player's volume separate, even when
+// they're synced.
 
 import { rpc } from "./lms.js"
 import { esc, clock, parseLrc } from "./pages.js"
@@ -119,41 +119,23 @@ async function refresh () {
 	} catch ( err ) {
 		return
 	}
-	// The players synced with this one, and their volumes.
-	const group = [ asked ]
-	for ( const id of [ reply.sync_master, ...String( reply.sync_slaves || "" ).split( "," ) ] ) {
-		if ( id && !group.includes( id ) ) group.push( id )
-	}
-	const volumes = { [asked]: reply["mixer volume"] }
-	await Promise.all( group.slice( 1 ).map( async function ( id ) {
-		try {
-			volumes[id] = ( await rpc( id, [ "mixer", "volume", "?" ] ) )._volume
-		} catch ( err ) {}
-	} ) )
 	if ( asked !== player ) return // the player was switched while waiting
 	status = reply
 	statusAt = Date.now()
 	draw()
-	drawVolumes( group, volumes )
+	drawVolume()
 }
 
-function drawVolumes ( group, volumes ) {
+// One slider, for the selected player.
+function drawVolume () {
 	const box = bar.querySelector( ".volumes" )
-	const key = group.join( " " )
-	if ( box.dataset.group !== key ) {
-		box.dataset.group = key
-		box.innerHTML = group.map( function ( id ) {
-			const name = players.find( function ( p ) { return p.playerid === id } )?.name || id
-			return `<label class="vol">${group.length > 1 ? `<span>${esc( name )}</span>` : ""}
-				<input type="range" min="0" max="100" step="1" data-vol-player="${esc( id )}" aria-label="${esc( name )} volume">
-			</label>`
-		} ).join( "" )
+	if ( box.dataset.player !== player ) {
+		box.dataset.player = player
+		const name = players.find( function ( p ) { return p.playerid === player } )?.name || ""
+		box.innerHTML = `<input type="range" min="0" max="100" step="1" data-vol-player="${esc( player )}" aria-label="${esc( name )} volume">`
 	}
-	for ( const input of box.querySelectorAll( "[data-vol-player]" ) ) {
-		const id = input.dataset.volPlayer
-		if ( volumes[id] !== undefined && Date.now() > ( volumeHeldUntil[id] || 0 ) ) {
-			input.value = Math.abs( +volumes[id] || 0 ) // negative means muted
-		}
+	if ( Date.now() > ( volumeHeldUntil[player] || 0 ) ) {
+		box.firstElementChild.value = Math.abs( +status["mixer volume"] || 0 ) // negative means muted
 	}
 }
 
@@ -179,9 +161,6 @@ function draw () {
 	if ( art.getAttribute( "src" ) !== src ) art.src = src
 	bar.querySelector( ".play" ).textContent = status.mode === "play" ? "⏸" : "▶"
 	bar.querySelector( ".play" ).title = status.mode === "play" ? "Pause" : "Play"
-	const synced = status.sync_master || status.sync_slaves
-	bar.classList.toggle( "synced", !!synced )
-	bar.querySelector( ".players" ).title = synced ? "These players are synced" : ""
 	lrc = parseLrc( track.lyrics ).filter( function ( l ) { return !l.header } )
 	drawTime()
 }
