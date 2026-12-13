@@ -42,6 +42,11 @@ LMS=http://192.168.4.38:9000 PORT=8080 node server.js
 `LMS` defaults to `http://127.0.0.1:9000` (Lyrion on the same machine) and
 `PORT` to 8080.
 
+Dovkie only answers to `localhost`, `dovkie.local`, `<hostname>.local` and
+its own IP addresses, and only accepts API requests sent as JSON from its own
+pages. That stops other websites from controlling your players through it. To
+use another name, list it in `DOVKIE_HOSTS` (comma-separated).
+
 On a Mac, macOS may block Node from reaching other machines on your network
 (`EHOSTUNREACH`). Allow your terminal app under System Settings → Privacy &
 Security → Local Network.

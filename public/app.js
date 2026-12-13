@@ -2,7 +2,7 @@
 // { title, html, bind }. Internal links change the URL with pushState, so the
 // page is never reloaded but every page can be bookmarked or reloaded.
 
-import { home, releases, release, radio, show } from "./pages.js"
+import { home, releases, release, radio, show, esc } from "./pages.js"
 import { startBar, command, highlightTrack } from "./bar.js"
 
 const routes = [
@@ -25,9 +25,9 @@ async function render () {
 	try {
 		result = match
 			? await match[1]( match[0].slice( 1 ), url.searchParams )
-			: { title: "Not found", html: `<p class="empty">There's no page at ${url.pathname}.</p>` }
+			: { title: "Not found", html: `<p class="empty">There's no page at ${esc( url.pathname )}.</p>` }
 	} catch ( err ) {
-		result = { title: "Error", html: `<p class="empty">Couldn't load this page: ${err.message}</p>` }
+		result = { title: "Error", html: `<p class="empty">Couldn't load this page: ${esc( err.message )}</p>` }
 	}
 	if ( n !== renderCount ) return // a newer navigation has started
 	page.innerHTML = result.html

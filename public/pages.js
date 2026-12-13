@@ -138,7 +138,7 @@ export async function radio () {
 		html: `<h1>Live</h1>
 			<div class="grid">${live.map( function ( f ) {
 				return `<button class="card" ${cmdAttr( [ "favorites", "playlist", "play", "item_id:" + f.id ] )}>
-					<img loading="lazy" src="${imageUrl( f.image )}" alt="">
+					<img loading="lazy" src="${esc( imageUrl( f.image ) )}" alt="">
 					<span class="title">${esc( f.name )}</span>
 					<span class="sub">Play live</span>
 				</button>`

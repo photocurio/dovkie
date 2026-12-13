@@ -3,6 +3,7 @@
 export async function rpc ( player, command ) {
 	const res = await fetch( "/jsonrpc.js", {
 		method: "POST",
+		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify( { id: 1, method: "slim.request", params: [ player || "", command ] } ),
 	} )
 	if ( !res.ok ) throw new Error( await res.text() )
@@ -10,7 +11,7 @@ export async function rpc ( player, command ) {
 }
 
 export function coverUrl ( artworkId, size = 300 ) {
-	return artworkId ? `/music/${artworkId}/cover_${size}x${size}_f.jpg` : "/no-cover.svg"
+	return artworkId ? `/music/${encodeURIComponent( artworkId )}/cover_${size}x${size}_f.jpg` : "/no-cover.svg"
 }
 
 // The whole library is small (about 160 albums), so it loads once and is
