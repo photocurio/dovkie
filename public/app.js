@@ -35,8 +35,10 @@ async function render () {
 	document.title = result.title ? result.title + " · Dovkie" : "Dovkie"
 	if ( result.bind ) result.bind( page )
 	highlightTrack()
+	// A single release (/release/…) belongs under Releases.
+	const section = url.pathname.replace( /^\/release\//, "/releases/" )
 	for ( const a of document.querySelectorAll( "header nav a" ) ) {
-		a.classList.toggle( "active", url.pathname.startsWith( a.getAttribute( "href" ) ) )
+		a.classList.toggle( "active", section.startsWith( a.getAttribute( "href" ) ) )
 	}
 }
 

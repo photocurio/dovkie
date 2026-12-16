@@ -1,18 +1,20 @@
 // The player bar at the bottom of every page: what's playing, transport
 // buttons and seek. It asks Lyrion for the selected player's status every 2
 // seconds. The speaker button opens the player panel, which picks the player
-// the bar controls and has a volume slider for each player; Lyrion keeps each
-// player's volume separate, even when they're synced. WiiM players also get
+// the bar controls and shows that player's volume; Lyrion keeps each player's
+// volume separate, even when they're synced. A WiiM player also gets
 // EQ preset buttons, which go through Dovkie's server (/api/eq).
 
 import { rpc, loadLibrary } from "./lms.js"
-import { esc, clock, parseLrc } from "./pages.js"
+import { esc, clock, parseLrc, episodeDate } from "./pages.js"
+import { ICONS } from "./icons.js"
 
 const bar = document.getElementById( "bar" )
 const STORE = "dovkie.player"
 let players = [], player = localStorage.getItem( STORE ), status = {}, statusAt = 0
 let timer, seeking = false
-const volumeHeldUntil = {}, volumeTimers = {}
+const VOLUME_STEP = 5
+const volumeHeldUntil = {}, volumeTimers = {}, volumeWanted = {}
 
 export async function command ( cmd ) {
 	if ( !player ) return
@@ -35,11 +37,11 @@ export async function startBar () {
 			</div>
 		</a>
 		<div class="controls">
-			<button data-act="prev" title="Previous track">⏮</button>
-			<button data-act="back" title="Back 30 seconds">−30</button>
-			<button data-act="toggle" class="play" title="Play/pause">▶</button>
-			<button data-act="fwd" title="Forward 30 seconds">+30</button>
-			<button data-act="next" title="Next track">⏭</button>
+			<button data-act="prev" title="Previous track" aria-label="Previous track">${ICONS.prev}</button>
+			<button data-act="back" title="Back 30 seconds" aria-label="Back 30 seconds">${ICONS.back}</button>
+			<button data-act="toggle" class="play" title="Play" aria-label="Play">${ICONS.play}</button>
+			<button data-act="fwd" title="Forward 30 seconds" aria-label="Forward 30 seconds">${ICONS.fwd}</button>
+			<button data-act="next" title="Next track" aria-label="Next track">${ICONS.next}</button>
 		</div>
 		<div class="seek"><span class="pos">0:00</span><input type="range" min="0" max="1" step="1" value="0" aria-label="Position"><span class="dur">0:00</span></div>
 		<div class="room">
@@ -53,6 +55,9 @@ export async function startBar () {
 		const eqButton = e.target.closest( "[data-eq]" )
 		if ( eqButton ) return setEq( eqButton.closest( "[data-eq-player]" ).dataset.eqPlayer, eqButton.dataset.eq )
 		const act = e.target.closest( "[data-act]" )?.dataset.act
+		if ( act === "silence" ) return stepVolume( -100 )
+		if ( act === "quieter" ) return stepVolume( -VOLUME_STEP )
+		if ( act === "louder" ) return stepVolume( VOLUME_STEP )
 		if ( act === "panel" ) return togglePanel()
 		const now = elapsed()
 		if ( act === "prev" ) command( [ "button", "jump_rew" ] )
@@ -65,6 +70,7 @@ export async function startBar () {
 	const seek = bar.querySelector( ".seek input" )
 	seek.addEventListener( "input", function () {
 		seeking = true
+		fill( seek )
 		bar.querySelector( ".pos" ).textContent = clock( seek.value )
 	} )
 	seek.addEventListener( "change", function () {
@@ -72,18 +78,8 @@ export async function startBar () {
 		command( [ "time", +seek.value ] )
 	} )
 
-	// While a volume slider is moving, send at most about five changes a
-	// second, and ignore that player's volume in status replies until shortly
-	// after it stops, so the slider doesn't jump back.
 	bar.addEventListener( "input", function ( e ) {
-		const id = e.target.dataset.volPlayer
-		if ( !id ) return
-		volumeHeldUntil[id] = Date.now() + 1500
-		if ( volumeTimers[id] ) return
-		volumeTimers[id] = setTimeout( function () {
-			volumeTimers[id] = undefined
-			rpc( id, [ "mixer", "volume", +e.target.value ] )
-		}, 200 )
+		if ( e.target.dataset.volPlayer ) sendVolume( e.target )
 	} )
 
 	try {
@@ -101,8 +97,37 @@ export async function startBar () {
 	// Close the panel with Escape or a click anywhere outside it.
 	document.addEventListener( "keydown", function ( e ) { if ( e.key === "Escape" ) togglePanel( false ) } )
 	document.addEventListener( "click", function ( e ) {
-		if ( !e.target.closest( ".room" ) ) togglePanel( false )
+		// composedPath, because picking a player redraws the clicked button.
+		if ( !e.composedPath().includes( bar.querySelector( ".room" ) ) ) togglePanel( false )
 	} )
+}
+
+// Sends a volume slider's value to its player. While the slider is moving, send
+// at most about five changes a second, and ignore that player's volume in
+// Lyrion's replies until shortly after it stops, so it doesn't jump back.
+function sendVolume ( slider ) {
+	const id = slider.dataset.volPlayer
+	fill( slider )
+	volumeWanted[id] = +slider.value
+	volumeHeldUntil[id] = Date.now() + 1500
+	if ( volumeTimers[id] ) return
+	volumeTimers[id] = setTimeout( function () {
+		volumeTimers[id] = undefined
+		rpc( id, [ "mixer", "volume", volumeWanted[id] ] ).catch( console.error )
+	}, 200 )
+}
+
+// The slider keeps the result between 0 and 100.
+function stepVolume ( change ) {
+	const slider = bar.querySelector( "[data-vol-player]" )
+	slider.value = +slider.value + change
+	sendVolume( slider )
+}
+
+// Colours a slider's track up to its handle.
+function fill ( slider ) {
+	const max = +slider.max || 1
+	slider.style.setProperty( "--fill", 100 * slider.value / max + "%" )
 }
 
 function panelOpen () {
@@ -114,7 +139,7 @@ function togglePanel ( open = !panelOpen() ) {
 	bar.querySelector( ".room-panel" ).hidden = !open
 	bar.querySelector( ".room-btn" ).setAttribute( "aria-expanded", open )
 	if ( open ) {
-		refreshVolumes()
+		refreshVolume()
 		refreshEq()
 	}
 }
@@ -146,12 +171,12 @@ function drawEq ( id, state, busy ) {
 }
 
 async function refreshEq () {
-	for ( const p of players.filter( isWiim ) ) {
-		try {
-			drawEq( p.playerid, await eqRequest( {}, "?player=" + encodeURIComponent( p.playerid ) ) )
-		} catch ( err ) {
-			drawEq( p.playerid, null )
-		}
+	const p = selected()
+	if ( !panelOpen() || !p || !isWiim( p ) ) return
+	try {
+		drawEq( p.playerid, await eqRequest( {}, "?player=" + encodeURIComponent( p.playerid ) ) )
+	} catch ( err ) {
+		drawEq( p.playerid, null )
 	}
 }
 
@@ -176,24 +201,35 @@ function selectPlayer ( id ) {
 	refresh()
 }
 
-// The speaker button names the selected player; the panel has one row per
-// player: its name (click to control it from the bar) and its volume.
+function selected () {
+	return players.find( function ( p ) { return p.playerid === player } )
+}
+
+// The speaker button names the selected player. The panel has a button for each
+// player, then the selected one's volume, and its EQ if it's a WiiM. The volume
+// stays disabled until Lyrion reports it, so a step never starts from a guess.
 function drawPlayers () {
-	const name = players.find( function ( p ) { return p.playerid === player } )?.name || "Players"
-	bar.querySelector( ".room-btn" ).innerHTML = `<span aria-hidden="true">🔈</span> ${esc( name )}`
-	bar.querySelector( ".room-panel" ).innerHTML = players.map( function ( p ) {
-		const eq = isWiim( p ) ? `<div class="eq" data-eq-player="${esc( p.playerid )}">
+	const p = selected(), name = p?.name || "Players"
+	const button = bar.querySelector( ".room-btn" )
+	button.innerHTML = `${ICONS.speaker}<span>${esc( name )}</span>`
+	button.setAttribute( "aria-label", "Players and volume: " + name )
+	if ( !p ) return
+	bar.querySelector( ".room-panel" ).innerHTML = `
+		<div class="players">${players.map( function ( q ) {
+			return `<button data-player="${esc( q.playerid )}" class="${q === p ? "active" : ""}" aria-pressed="${q === p}">${esc( q.name )}</button>`
+		} ).join( "" )}</div>
+		<fieldset class="volume" disabled>
+			<button data-act="silence" title="Silence" aria-label="Silence ${esc( name )}">0</button>
+			<button data-act="quieter" title="Volume down" aria-label="Volume down">−</button>
+			<input type="range" min="0" max="100" step="1" value="0" data-vol-player="${esc( p.playerid )}" aria-label="${esc( name )} volume">
+			<button data-act="louder" title="Volume up" aria-label="Volume up">+</button>
+		</fieldset>
+		${isWiim( p ) ? `<div class="eq" data-eq-player="${esc( p.playerid )}">
 			<span class="eq-label">EQ</span>
 			<span class="eq-buttons"></span>
 			<span class="eq-note"></span>
-		</div>` : ""
-		return `<div class="room-row">
-			<button data-player="${esc( p.playerid )}" class="${p.playerid === player ? "active" : ""}" title="Control ${esc( p.name )} from the bar">${esc( p.name )}</button>
-			<input type="range" min="0" max="100" step="1" data-vol-player="${esc( p.playerid )}" aria-label="${esc( p.name )} volume">
-			${eq}
-		</div>`
-	} ).join( "" )
-	refreshVolumes()
+		</div>` : ""}`
+	refreshVolume()
 	refreshEq()
 }
 
@@ -212,24 +248,26 @@ async function refresh () {
 	status = reply
 	statusAt = Date.now()
 	draw()
-	refreshVolumes()
+	refreshVolume()
 }
 
-// While the panel is open, read every player's volume. Lyrion reports a muted
-// player's volume as negative.
-async function refreshVolumes () {
-	if ( !panelOpen() ) return
-	for ( const p of players ) {
-		const id = p.playerid
-		let volume
-		try {
-			volume = ( await rpc( id, [ "mixer", "volume", "?" ] ) )._volume
-		} catch ( err ) {
-			continue
-		}
-		const slider = bar.querySelector( `[data-vol-player="${CSS.escape( id )}"]` )
-		if ( slider && Date.now() > ( volumeHeldUntil[id] || 0 ) ) slider.value = Math.abs( +volume || 0 )
+// While the panel is open, read the selected player's volume. Lyrion reports a
+// muted player's volume as negative.
+async function refreshVolume () {
+	if ( !panelOpen() || !player ) return
+	const id = player
+	let volume
+	try {
+		volume = ( await rpc( id, [ "mixer", "volume", "?" ] ) )._volume
+	} catch ( err ) {
+		return
 	}
+	const slider = bar.querySelector( `[data-vol-player="${CSS.escape( id )}"]` )
+	if ( !slider ) return // the player was switched while waiting
+	if ( Date.now() > ( volumeHeldUntil[id] || 0 ) ) slider.value = Math.abs( +volume || 0 )
+	else slider.value = volumeWanted[id]
+	fill( slider )
+	slider.closest( "fieldset" ).disabled = false
 }
 
 // Where playback is now, counting forward from the last status.
@@ -244,9 +282,10 @@ function tick () {
 
 function draw () {
 	const track = ( status.playlist_loop || [] )[0] || {}
-	const title = track.title || ( status.mode ? "Nothing playing" : "" )
-	bar.querySelector( ".track" ).textContent = title
-	bar.querySelector( ".artist" ).textContent = [ track.artist, track.album ].filter( Boolean ).join( " · " )
+	// A radio episode's title is only its date, so show the show's name first.
+	const date = track.album && episodeDate( track.title )
+	bar.querySelector( ".track" ).textContent = date ? track.album : track.title || ( status.mode ? "Nothing playing" : "" )
+	bar.querySelector( ".artist" ).textContent = date || [ track.artist, track.album ].filter( Boolean ).join( " · " )
 	const art = bar.querySelector( ".art" )
 	const src = track.id
 		? `/music/current/cover_96x96_f.jpg?player=${encodeURIComponent( player )}&id=${track.id}&t=${encodeURIComponent( track.title || "" )}`
@@ -254,8 +293,12 @@ function draw () {
 	if ( art.getAttribute( "src" ) !== src ) art.src = src
 	linkToAlbum( track.album_id )
 	highlightTrack()
-	bar.querySelector( ".play" ).textContent = status.mode === "play" ? "⏸" : "▶"
-	bar.querySelector( ".play" ).title = status.mode === "play" ? "Pause" : "Play"
+	const play = bar.querySelector( ".play" ), label = status.mode === "play" ? "Pause" : "Play"
+	if ( play.title !== label ) {
+		play.innerHTML = label === "Pause" ? ICONS.pause : ICONS.play
+		play.title = label
+		play.setAttribute( "aria-label", label )
+	}
 	lrc = parseLrc( track.lyrics ).filter( function ( l ) { return !l.header } )
 	drawTime()
 }
@@ -269,6 +312,7 @@ function drawTime () {
 	if ( !seeking ) {
 		seek.max = Math.max( 1, Math.floor( dur ) )
 		seek.value = Math.floor( now )
+		fill( seek )
 		bar.querySelector( ".pos" ).textContent = clock( now )
 	}
 	bar.querySelector( ".dur" ).textContent = dur ? clock( dur ) : ""

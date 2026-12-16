@@ -1,6 +1,7 @@
 // One function per page. Each returns { title, html, bind? }.
 
 import { rpc, coverUrl, loadLibrary, loadGenres, findAlbum, resetLibrary } from "./lms.js"
+import { ICONS } from "./icons.js"
 
 export function esc ( s ) {
 	return String( s ?? "" ).replace( /[&<>"']/g, function ( c ) {
@@ -16,6 +17,30 @@ export function clock ( seconds ) {
 	seconds = Math.max( 0, Math.floor( seconds || 0 ) )
 	const h = Math.floor( seconds / 3600 ), m = Math.floor( seconds / 60 ) % 60, s = seconds % 60
 	return ( h ? h + ":" + String( m ).padStart( 2, "0" ) : m ) + ":" + String( s ).padStart( 2, "0" )
+}
+
+// "2026-12-09" → "Wed, Dec 9", with the year if it isn't this year's. Returns
+// "" for anything that isn't a date. Radio episodes are titled by date.
+export function episodeDate ( title ) {
+	const m = String( title || "" ).match( /^(\d{4})-(\d\d)-(\d\d)$/ )
+	if ( !m ) return ""
+	const year = +m[1] === new Date().getFullYear() ? undefined : "numeric"
+	return new Date( +m[1], m[2] - 1, +m[3] ).toLocaleDateString( undefined, { weekday: "short", month: "short", day: "numeric", year } )
+}
+
+// A time in plain words: "Today at 3:12 PM", "Yesterday at …", "Wed, Dec 9 at …".
+function whenText ( seconds ) {
+	const date = new Date( seconds * 1000 ), now = new Date()
+	const time = date.toLocaleTimeString( undefined, { hour: "numeric", minute: "2-digit" } )
+	const yesterday = new Date( now.getFullYear(), now.getMonth(), now.getDate() - 1 )
+	let day
+	if ( date.toDateString() === now.toDateString() ) day = "Today"
+	else if ( date.toDateString() === yesterday.toDateString() ) day = "Yesterday"
+	else {
+		const year = date.getFullYear() === now.getFullYear() ? undefined : "numeric"
+		day = date.toLocaleDateString( undefined, { weekday: "short", month: "short", day: "numeric", year } )
+	}
+	return `${day} at ${time}`
 }
 
 function card ( album, href ) {
@@ -129,7 +154,7 @@ export async function release ( [ id ] ) {
 				<h1>${esc( album.album )}</h1>
 				<p class="sub">${esc( album.artist )}${+album.year ? " · " + album.year : ""} · ${list.length} tracks · ${clock( total )}</p>
 				<p class="actions">
-					<button class="primary" ${cmdAttr( [ "playlistcontrol", "cmd:load", "album_id:" + id ] )}>Play</button>
+					<button class="primary" ${cmdAttr( [ "playlistcontrol", "cmd:load", "album_id:" + id ] )}>${ICONS.play}Play</button>
 					<button ${cmdAttr( [ "playlistcontrol", "cmd:add", "album_id:" + id ] )}>Add to queue</button>
 				</p>
 			</div>
@@ -193,10 +218,11 @@ export async function show ( [ id ] ) {
 		</section>
 		<ul class="episodes">${episodes.map( function ( ep ) {
 			const songs = parseLrc( ep.lyrics ).filter( function ( l ) { return !l.header } )
+			const name = episodeDate( ep.title ) || ep.title
 			return `<li data-track="${ep.id}">
 				<div class="episode">
-					<button class="primary" ${cmdAttr( [ "playlistcontrol", "cmd:load", "track_id:" + ep.id ] )}>Play</button>
-					<span class="name">${esc( ep.title )}</span>
+					<button class="play-episode" aria-label="Play ${esc( name )}" ${cmdAttr( [ "playlistcontrol", "cmd:load", "track_id:" + ep.id ] )}>${ICONS.play}</button>
+					<span class="name">${esc( name )}</span>
 					<span class="time">${clock( ep.duration )}</span>
 				</div>
 				${songs.length ? `<details><summary>${songs.length} songs</summary><ol class="songs">${songs.map( function ( s ) {
@@ -232,7 +258,7 @@ async function libraryStats () {
 	] )
 	const radio = ( genres.genres_loop || [] ).find( function ( g ) { return g.genre === "Radio" } )
 	const episodes = radio ? ( await rpc( "", [ "titles", 0, 0, "genre_id:" + radio.id ] ) ).count || 0 : 0
-	const last = +status.lastscan ? new Date( status.lastscan * 1000 ).toLocaleString() : "never"
+	const last = +status.lastscan ? whenText( +status.lastscan ) : "Never"
 	return `<dl class="stats">
 		<dt>Albums</dt><dd>${esc( status["info total albums"] )}</dd>
 		<dt>Songs</dt><dd>${esc( status["info total songs"] )}</dd>

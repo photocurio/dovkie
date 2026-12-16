@@ -15,8 +15,8 @@ bookmarking a page brings you back to it.
 - `/admin`: library totals, and buttons to rescan the library
 
 A bar at the bottom of every page shows what's playing, with previous/next,
-back and forward 30 seconds, and seek. Its speaker button opens a panel with
-each player's volume and a switch between players. For radio episodes the bar
+back and forward 30 seconds, and seek. Its speaker button opens a panel to
+switch players and set the selected player's volume. For radio episodes the bar
 also shows the song that's on, from the episode's song list.
 
 [WiiM](https://www.wiimhome.com) players also get EQ buttons in that panel.
