@@ -3,7 +3,7 @@
 // seconds. The speaker button opens the player panel, which picks the player
 // the bar controls and has a volume slider for each player; Lyrion keeps each
 // player's volume separate, even when they're synced. WiiM players also get
-// Flat and Radio EQ buttons, which go through Dovkie's server (/api/eq).
+// EQ preset buttons, which go through Dovkie's server (/api/eq).
 
 import { rpc, loadLibrary } from "./lms.js"
 import { esc, clock, parseLrc } from "./pages.js"
@@ -129,9 +129,15 @@ async function eqRequest ( options, query = "" ) {
 	return res.json()
 }
 
+// Draws the buttons from the server's list of presets, and marks the active one.
 function drawEq ( id, state, busy ) {
 	const box = bar.querySelector( `[data-eq-player="${CSS.escape( id )}"]` )
 	if ( !box ) return
+	if ( state?.presets ) {
+		box.querySelector( ".eq-buttons" ).innerHTML = state.presets.map( function ( label ) {
+			return `<button data-eq="${esc( label )}">${esc( label )}</button>`
+		} ).join( "" )
+	}
 	for ( const b of box.querySelectorAll( "[data-eq]" ) ) {
 		b.classList.toggle( "active", b.dataset.eq === state?.preset )
 		b.disabled = !!busy
@@ -178,8 +184,7 @@ function drawPlayers () {
 	bar.querySelector( ".room-panel" ).innerHTML = players.map( function ( p ) {
 		const eq = isWiim( p ) ? `<div class="eq" data-eq-player="${esc( p.playerid )}">
 			<span class="eq-label">EQ</span>
-			<button data-eq="flat">Flat</button>
-			<button data-eq="radio">Radio</button>
+			<span class="eq-buttons"></span>
 			<span class="eq-note"></span>
 		</div>` : ""
 		return `<div class="room-row">

@@ -11,8 +11,10 @@
 // answers to localhost, dovkie.local, <hostname>.local and its own IP
 // addresses; anything else is refused, which stops DNS rebinding tricks.
 //
-// /api/eq switches a WiiM player's EQ between two presets, which Lyrion can't
-// do. The WiiM's address comes from Lyrion's player list.
+// /api/eq switches a WiiM player's EQ between the presets in WIIM_EQ, which
+// Lyrion can't do. The WiiM's address comes from Lyrion's player list.
+//
+// Settings can also go in a .env file next to this one (Node 20.12+).
 
 const http = require( "http" )
 const https = require( "https" )
@@ -20,6 +22,9 @@ const fs = require( "fs" )
 const os = require( "os" )
 const path = require( "path" )
 const { Readable } = require( "stream" )
+
+const ENV_FILE = path.join( __dirname, ".env" )
+if ( process.loadEnvFile && fs.existsSync( ENV_FILE ) ) process.loadEnvFile( ENV_FILE )
 
 const LMS = ( process.env.LMS || "http://127.0.0.1:9000" ).replace( /\/$/, "" )
 const PORT = +process.env.PORT || 8080
@@ -106,9 +111,13 @@ async function proxy ( req, res, url ) {
 	}
 }
 
-// The WiiM presets Dovkie offers, by the name the browser sends. "radio EQ"
-// is a custom preset saved in the WiiM Home app.
-const EQ_PRESETS = { flat: "Flat", radio: "radio EQ" }
+// The WiiM presets Dovkie offers, as button label → preset name. WIIM_EQ is a
+// comma-separated list of preset names, built-in or saved in the WiiM Home
+// app; "Label=preset name" gives the button a different label.
+const EQ_PRESETS = Object.fromEntries( ( process.env.WIIM_EQ || "Flat,Spoken Word" ).split( "," ).map( function ( item ) {
+	const [ label, name ] = item.split( "=" ).map( function ( s ) { return s.trim() } )
+	return [ label, name || label ]
+} ).filter( function ( [ label ] ) { return label } ) )
 
 // The IP address of a Lyrion player, if it's a WiiM.
 async function wiimAddress ( playerId ) {
@@ -148,9 +157,9 @@ async function eqState ( ip ) {
 	const band = JSON.parse( await wiim( ip, "EQGetBand" ) )
 	const on = band.EQStat === "On"
 	const preset = Object.keys( EQ_PRESETS ).find( function ( k ) {
-		return EQ_PRESETS[k] === band.Name && ( on || k === "flat" )
+		return EQ_PRESETS[k] === band.Name && ( on || band.Name === "Flat" )
 	} ) || null
-	return { preset, name: on ? band.Name : "Off" }
+	return { presets: Object.keys( EQ_PRESETS ), preset, name: on ? band.Name : "Off" }
 }
 
 // GET /api/eq?player=ID reads the preset; POST {player, preset} sets it.

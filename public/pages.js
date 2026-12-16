@@ -262,7 +262,7 @@ export async function admin () {
 			<div class="rescan">
 				<div>
 					<button class="primary" data-scan="rescan">Look for new and changed music</button>
-					<p class="sub">Picks up added, changed and deleted files. Use this after syncing from your Mac.</p>
+					<p class="sub">Picks up added, changed and deleted files. Use this after adding music.</p>
 				</div>
 				<div>
 					<button data-scan="wipecache">Clear library and rescan everything</button>

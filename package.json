@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "description": "A small web player for Lyrion Music Server",
   "private": true,
+  "license": "MIT",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "start": "node server.js",
-    "deploy": "./deploy.sh",
-    "tagger": "node tagger/server.js"
+    "deploy": "./deploy.sh"
   }
 }

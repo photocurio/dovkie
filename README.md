@@ -4,15 +4,23 @@ A small web player for [Lyrion Music Server](https://lyrion.org). It shows
 releases and radio, and every page has its own URL, so reloading or
 bookmarking a page brings you back to it.
 
+![Dovkie's home page, with the players panel open](docs/screenshot.jpg)
+
 - `/`: six random releases, with Load more
-- `/releases`: every release, sortable by title, artist or year (`?sort=artist`)
+- `/releases`: every release, sortable by title, artist or year (`?sort=artist`),
+  or grouped by genre (`?sort=genre`), with untagged albums first
 - `/release/<id>`: cover, tracks, Play and Add to queue
 - `/radio`: live streams from Lyrion Favorites, then downloaded shows
 - `/radio/<id>`: a show's episodes, newest first, each with its song list
+- `/admin`: library totals, and buttons to rescan the library
 
 A bar at the bottom of every page shows what's playing, with previous/next,
-back and forward 30 seconds, seek, volume, and a switch between players. For
-radio episodes it also shows the song that's on, from the episode's song list.
+back and forward 30 seconds, and seek. Its speaker button opens a panel with
+each player's volume and a switch between players. For radio episodes the bar
+also shows the song that's on, from the episode's song list.
+
+[WiiM](https://www.wiimhome.com) players also get EQ buttons in that panel.
+Dovkie talks to the WiiM directly for these, since Lyrion can't set its EQ.
 
 Albums in the genre **Radio** are treated as radio shows; everything else is
 a release. Live streams are the Favorites that aren't library albums.
@@ -36,11 +44,16 @@ plain JavaScript modules with no build step:
 Needs Node 18 or newer.
 
 ```bash
-LMS=http://192.168.4.38:9000 PORT=8080 node server.js
+LMS=http://192.168.1.50:9000 PORT=8080 node server.js
 ```
 
 `LMS` defaults to `http://127.0.0.1:9000` (Lyrion on the same machine) and
-`PORT` to 8080.
+`PORT` to 8080. `WIIM_EQ` lists the EQ buttons for WiiM players, by preset
+name: `WIIM_EQ="Flat,Radio=my radio preset"` shows **Flat** and **Radio**. The
+default is `Flat,Spoken Word`.
+
+With Node 20.12 or newer, settings can go in a `.env` file instead; copy
+`.env.example` to start. On older versions, set them in the environment.
 
 Dovkie only answers to `localhost`, `dovkie.local`, `<hostname>.local` and
 its own IP addresses, and only accepts API requests sent as JSON from its own
@@ -51,37 +64,16 @@ On a Mac, macOS may block Node from reaching other machines on your network
 (`EHOSTUNREACH`). Allow your terminal app under System Settings → Privacy &
 Security → Local Network.
 
-## Genre tagger (on the Mac)
-
-`tagger/` is a separate page that runs on your Mac, not the Pi. It sets the
-genre on whole albums by drag and drop, using only the genres listed in
-`tagger/genres.json`.
-
-```
-pip3 install --user mutagen   # once: the library that reads and writes tags
-npm run tagger                # then open http://localhost:8090
-```
-
-- Drag an album onto a genre, or select albums and click a genre. Click an
-  artist's name to select all of their albums.
-- Albums with no genre, mixed genres, or a genre outside your list are shown
-  first.
-- It writes the genre tag into the files in `~/Documents/Music` (set `MUSIC`
-  to use another folder) and changes nothing else. The `Radio` folder is left
-  alone.
-- Syncthing copies the changes to the Pi. Then press **Look for new and
-  changed music** on Dovkie's Admin page.
-- It only listens on this Mac (127.0.0.1), and only answers its own page.
-
 ## Install on the Pi
 
-These steps are needed once. They assume the Pi is at `192.168.4.38` with
-user `peter`; set `DOVKIE_HOST=user@address` to deploy elsewhere.
+These steps are needed once. They assume Lyrion runs on the same Pi, and that
+the Pi is at `192.168.1.50` with user `pi`; use your own address and user.
 
-**On your Mac**, so deploys don't ask for a password:
+**On your computer**, copy `.env.example` to `.env` and set `DOVKIE_HOST`.
+Then set up an SSH key, so deploys don't ask for a password:
 
 ```bash
-ssh-copy-id peter@192.168.4.38
+ssh-copy-id pi@192.168.1.50
 ```
 
 **On the Pi**, install Node and Avahi's tools, and make the install folder
@@ -89,10 +81,10 @@ yours:
 
 ```bash
 sudo apt install -y nodejs avahi-utils
-sudo mkdir -p /opt/dovkie && sudo chown peter:peter /opt/dovkie
+sudo mkdir -p /opt/dovkie && sudo chown $USER: /opt/dovkie
 ```
 
-**On your Mac**, copy Dovkie over (it says Dovkie didn't answer the first
+**On your computer**, copy Dovkie over (it says Dovkie didn't answer the first
 time; that's expected):
 
 ```bash
@@ -107,7 +99,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now dovkie dovkie-restart.path dovkie-mdns
 ```
 
-Then open `http://dovkie.local`, or `http://192.168.4.38` on devices that
+Then open `http://dovkie.local`, or `http://192.168.1.50` on devices that
 don't resolve `.local` names (some Android phones and Windows PCs).
 
 On the Pi, Dovkie listens on port 80 (plain HTTP). `dovkie-mdns` announces
@@ -119,7 +111,7 @@ the name `dovkie.local` alongside the Pi's own hostname.
 npm run deploy
 ```
 
-This copies `server.js`, `public/` and `pi/` to `/opt/dovkie` on the Pi,
+This copies `server.js`, `public/`, `pi/` and your `.env` to `/opt/dovkie` on the Pi,
 then writes `/opt/dovkie/.deployed`. A systemd watcher
 (`dovkie-restart.path`) sees that file change and restarts Dovkie, so no sudo
 is needed. The script waits until Dovkie answers and prints ✓ or ✗.
@@ -129,3 +121,7 @@ run `sudo systemctl daemon-reload`.
 
 There's no login: anyone on your network can use it, as with Lyrion itself.
 Don't expose it to the internet.
+
+## License
+
+MIT
