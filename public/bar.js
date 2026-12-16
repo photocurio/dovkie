@@ -1,8 +1,9 @@
 // The player bar at the bottom of every page: what's playing, transport
-// buttons, seek, volume, and the switch between players. It asks Lyrion for
-// the selected player's status every 2 seconds. The volume slider is the
-// selected player's; Lyrion keeps each player's volume separate, even when
-// they're synced.
+// buttons and seek. It asks Lyrion for the selected player's status every 2
+// seconds. The speaker button opens the player panel, which picks the player
+// the bar controls and has a volume slider for each player; Lyrion keeps each
+// player's volume separate, even when they're synced. WiiM players also get
+// Flat and Radio EQ buttons, which go through Dovkie's server (/api/eq).
 
 import { rpc, loadLibrary } from "./lms.js"
 import { esc, clock, parseLrc } from "./pages.js"
@@ -42,14 +43,17 @@ export async function startBar () {
 		</div>
 		<div class="seek"><span class="pos">0:00</span><input type="range" min="0" max="1" step="1" value="0" aria-label="Position"><span class="dur">0:00</span></div>
 		<div class="room">
-			<div class="players"></div>
-			<div class="volumes"></div>
+			<button data-act="panel" class="room-btn" aria-expanded="false" title="Players and volume"></button>
+			<div class="room-panel" hidden></div>
 		</div>`
 
 	bar.addEventListener( "click", function ( e ) {
 		const p = e.target.closest( "[data-player]" )
 		if ( p ) return selectPlayer( p.dataset.player )
+		const eqButton = e.target.closest( "[data-eq]" )
+		if ( eqButton ) return setEq( eqButton.closest( "[data-eq-player]" ).dataset.eqPlayer, eqButton.dataset.eq )
 		const act = e.target.closest( "[data-act]" )?.dataset.act
+		if ( act === "panel" ) return togglePanel()
 		const now = elapsed()
 		if ( act === "prev" ) command( [ "button", "jump_rew" ] )
 		if ( act === "next" ) command( [ "playlist", "index", "+1" ] )
@@ -93,6 +97,70 @@ export async function startBar () {
 	refresh()
 	setInterval( tick, 1000 )
 	document.addEventListener( "visibilitychange", function () { if ( !document.hidden ) refresh() } )
+
+	// Close the panel with Escape or a click anywhere outside it.
+	document.addEventListener( "keydown", function ( e ) { if ( e.key === "Escape" ) togglePanel( false ) } )
+	document.addEventListener( "click", function ( e ) {
+		if ( !e.target.closest( ".room" ) ) togglePanel( false )
+	} )
+}
+
+function panelOpen () {
+	return !bar.querySelector( ".room-panel" ).hidden
+}
+
+function togglePanel ( open = !panelOpen() ) {
+	if ( open === panelOpen() ) return
+	bar.querySelector( ".room-panel" ).hidden = !open
+	bar.querySelector( ".room-btn" ).setAttribute( "aria-expanded", open )
+	if ( open ) {
+		refreshVolumes()
+		refreshEq()
+	}
+}
+
+function isWiim ( p ) {
+	return /wiim/i.test( p.modelname || "" )
+}
+
+async function eqRequest ( options, query = "" ) {
+	const res = await fetch( "/api/eq" + query, options )
+	if ( !res.ok ) throw new Error( await res.text() )
+	return res.json()
+}
+
+function drawEq ( id, state, busy ) {
+	const box = bar.querySelector( `[data-eq-player="${CSS.escape( id )}"]` )
+	if ( !box ) return
+	for ( const b of box.querySelectorAll( "[data-eq]" ) ) {
+		b.classList.toggle( "active", b.dataset.eq === state?.preset )
+		b.disabled = !!busy
+	}
+	box.querySelector( ".eq-note" ).textContent = state ? ( state.preset ? "" : state.name ) : "Can't reach the player"
+}
+
+async function refreshEq () {
+	for ( const p of players.filter( isWiim ) ) {
+		try {
+			drawEq( p.playerid, await eqRequest( {}, "?player=" + encodeURIComponent( p.playerid ) ) )
+		} catch ( err ) {
+			drawEq( p.playerid, null )
+		}
+	}
+}
+
+async function setEq ( id, preset ) {
+	drawEq( id, { preset }, true )
+	try {
+		drawEq( id, await eqRequest( {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify( { player: id, preset } ),
+		} ) )
+	} catch ( err ) {
+		console.error( err )
+		drawEq( id, null )
+	}
 }
 
 function selectPlayer ( id ) {
@@ -102,10 +170,26 @@ function selectPlayer ( id ) {
 	refresh()
 }
 
+// The speaker button names the selected player; the panel has one row per
+// player: its name (click to control it from the bar) and its volume.
 function drawPlayers () {
-	bar.querySelector( ".players" ).innerHTML = players.map( function ( p ) {
-		return `<button data-player="${esc( p.playerid )}" class="${p.playerid === player ? "active" : ""}">${esc( p.name )}</button>`
+	const name = players.find( function ( p ) { return p.playerid === player } )?.name || "Players"
+	bar.querySelector( ".room-btn" ).innerHTML = `<span aria-hidden="true">🔈</span> ${esc( name )}`
+	bar.querySelector( ".room-panel" ).innerHTML = players.map( function ( p ) {
+		const eq = isWiim( p ) ? `<div class="eq" data-eq-player="${esc( p.playerid )}">
+			<span class="eq-label">EQ</span>
+			<button data-eq="flat">Flat</button>
+			<button data-eq="radio">Radio</button>
+			<span class="eq-note"></span>
+		</div>` : ""
+		return `<div class="room-row">
+			<button data-player="${esc( p.playerid )}" class="${p.playerid === player ? "active" : ""}" title="Control ${esc( p.name )} from the bar">${esc( p.name )}</button>
+			<input type="range" min="0" max="100" step="1" data-vol-player="${esc( p.playerid )}" aria-label="${esc( p.name )} volume">
+			${eq}
+		</div>`
 	} ).join( "" )
+	refreshVolumes()
+	refreshEq()
 }
 
 async function refresh () {
@@ -123,19 +207,23 @@ async function refresh () {
 	status = reply
 	statusAt = Date.now()
 	draw()
-	drawVolume()
+	refreshVolumes()
 }
 
-// One slider, for the selected player.
-function drawVolume () {
-	const box = bar.querySelector( ".volumes" )
-	if ( box.dataset.player !== player ) {
-		box.dataset.player = player
-		const name = players.find( function ( p ) { return p.playerid === player } )?.name || ""
-		box.innerHTML = `<input type="range" min="0" max="100" step="1" data-vol-player="${esc( player )}" aria-label="${esc( name )} volume">`
-	}
-	if ( Date.now() > ( volumeHeldUntil[player] || 0 ) ) {
-		box.firstElementChild.value = Math.abs( +status["mixer volume"] || 0 ) // negative means muted
+// While the panel is open, read every player's volume. Lyrion reports a muted
+// player's volume as negative.
+async function refreshVolumes () {
+	if ( !panelOpen() ) return
+	for ( const p of players ) {
+		const id = p.playerid
+		let volume
+		try {
+			volume = ( await rpc( id, [ "mixer", "volume", "?" ] ) )._volume
+		} catch ( err ) {
+			continue
+		}
+		const slider = bar.querySelector( `[data-vol-player="${CSS.escape( id )}"]` )
+		if ( slider && Date.now() > ( volumeHeldUntil[id] || 0 ) ) slider.value = Math.abs( +volume || 0 )
 	}
 }
 
