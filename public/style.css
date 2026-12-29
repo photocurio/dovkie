@@ -32,6 +32,8 @@ button {
 	cursor: pointer;
 }
 button:hover { border-color: var(--muted); }
+/* Quick taps on a button or in the player bar don't zoom the page. Pinch still does. */
+button, #bar { touch-action: manipulation; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 main svg { width: 20px; height: 20px; fill: currentColor; flex: none; display: block; }
 
