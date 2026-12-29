@@ -137,6 +137,23 @@ a.now[href]:hover .track { text-decoration: underline; }
 .songs li { padding: 0.15rem 0; break-inside: avoid; }
 .songs .time { display: inline-block; width: 5ch; }
 
+/* Now Playing */
+.now-page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem clamp(1.5rem, 5vw, 4rem); align-items: start; }
+.now-page > .empty { grid-column: 1 / -1; }
+.now-info { position: sticky; top: 5rem; }
+.now-info .cover { display: block; width: 100%; max-width: min(420px, 50vh); aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); }
+.now-info h1 { font-size: 1.8rem; margin: 1rem 0 0.3rem; overflow-wrap: anywhere; }
+.now-info p { margin: 0.2rem 0; }
+.now-artist { font-size: 1.1rem; }
+.now-album { color: var(--accent); }
+.now-album[href]:hover { text-decoration: underline; }
+.lyrics h2 { font-size: 1.05rem; margin: 0.6rem 0 0.75rem; }
+.words { white-space: pre-line; overflow-wrap: anywhere; font-size: 1.1rem; line-height: 1.6; margin: 0 0 1.5rem; }
+.timed { list-style: none; margin: 0; padding: 0; line-height: 1.6; }
+.timed li { padding: 0.15rem 0; }
+.timed .time { display: inline-block; width: 7ch; }
+.timed .current { color: var(--accent); font-weight: 600; }
+
 /* Player bar */
 #bar {
 	position: fixed;
@@ -262,6 +279,9 @@ a.now[href]:hover .track { text-decoration: underline; }
 	.album .sub { margin: 0.3rem 0 0.75rem; font-size: 0.9rem; }
 	.album .actions { margin: 0; }
 	.album .actions button { min-height: 44px; padding-inline: 0.7em; }
+	.now-page { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+	.now-info { position: static; }
+	.now-info h1 { font-size: 1.4rem; }
 }
 
 /* Admin */

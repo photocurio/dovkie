@@ -5,7 +5,7 @@
 // volume separate, even when they're synced. A WiiM player also gets
 // EQ preset buttons, which go through Dovkie's server (/api/eq).
 
-import { rpc, loadLibrary } from "./lms.js"
+import { rpc } from "./lms.js"
 import { esc, clock, parseLrc, episodeDate } from "./pages.js"
 import { ICONS } from "./icons.js"
 
@@ -28,7 +28,7 @@ export async function command ( cmd ) {
 
 export async function startBar () {
 	bar.innerHTML = `
-		<a class="now" title="Show this release">
+		<a class="now" href="/now" title="Open Now Playing">
 			<img class="art" alt="">
 			<div class="meta">
 				<div class="track"></div>
@@ -240,7 +240,7 @@ async function refresh () {
 	const asked = player
 	let reply
 	try {
-		reply = await rpc( asked, [ "status", "-", 1, "tags:aelKdw" ] )
+		reply = await rpc( asked, [ "status", "-", 1, "tags:aelKdwgty" ] )
 	} catch ( err ) {
 		return
 	}
@@ -276,6 +276,18 @@ function elapsed () {
 	return status.mode === "play" ? t + ( Date.now() - statusAt ) / 1000 : t
 }
 
+// The selected player's track, for the Now Playing page. Not ready until
+// Lyrion has answered once.
+export function nowPlaying () {
+	return { ready: !!status.mode, track: ( status.playlist_loop || [] )[0] || {}, time: elapsed() }
+}
+
+export function artUrl ( track, size ) {
+	return track.id
+		? `/music/current/cover_${size}x${size}_f.jpg?player=${encodeURIComponent( player )}&id=${track.id}&t=${encodeURIComponent( track.title || "" )}`
+		: "/no-cover.svg"
+}
+
 function tick () {
 	if ( status.mode === "play" ) drawTime()
 }
@@ -287,11 +299,8 @@ function draw () {
 	bar.querySelector( ".track" ).textContent = date ? track.album : track.title || ( status.mode ? "Nothing playing" : "" )
 	bar.querySelector( ".artist" ).textContent = date || [ track.artist, track.album ].filter( Boolean ).join( " · " )
 	const art = bar.querySelector( ".art" )
-	const src = track.id
-		? `/music/current/cover_96x96_f.jpg?player=${encodeURIComponent( player )}&id=${track.id}&t=${encodeURIComponent( track.title || "" )}`
-		: "/no-cover.svg"
+	const src = artUrl( track, 96 )
 	if ( art.getAttribute( "src" ) !== src ) art.src = src
-	linkToAlbum( track.album_id )
 	highlightTrack()
 	const play = bar.querySelector( ".play" ), label = status.mode === "play" ? "Pause" : "Play"
 	if ( play.title !== label ) {
@@ -320,22 +329,6 @@ function drawTime () {
 	let song = ""
 	for ( const l of lrc ) if ( l.time <= now ) song = l.text
 	bar.querySelector( ".song" ).textContent = song
-}
-
-// The cover and title link to the playing release, or to the show page for a
-// radio episode. Live streams have no album, so no link.
-let showIds
-async function linkToAlbum ( albumId ) {
-	const now = bar.querySelector( ".now" )
-	if ( !albumId ) return now.removeAttribute( "href" )
-	if ( !showIds ) {
-		try {
-			showIds = new Set( ( await loadLibrary() ).shows.map( function ( a ) { return String( a.id ) } ) )
-		} catch ( err ) {
-			return
-		}
-	}
-	now.setAttribute( "href", ( showIds.has( String( albumId ) ) ? "/radio/" : "/release/" ) + albumId )
 }
 
 // Marks the playing track wherever the current page lists it.

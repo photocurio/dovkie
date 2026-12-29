@@ -12,6 +12,8 @@ bookmarking a page brings you back to it.
 - `/release/<id>`: cover, tracks, Play and Add to queue
 - `/radio`: live streams from Lyrion Favorites, then downloaded shows
 - `/radio/<id>`: a show's episodes, newest first, each with its song list
+- `/now`: what's playing, with track details and lyrics (or a radio episode's song
+  list). Click the track in the player bar to open it
 - `/admin`: library totals, and buttons to rescan the library
 
 A bar at the bottom of every page shows what's playing, with previous/next,
@@ -21,6 +23,10 @@ also shows the song that's on, from the episode's song list.
 
 [WiiM](https://www.wiimhome.com) players also get EQ buttons in that panel.
 Dovkie talks to the WiiM directly for these, since Lyrion can't set its EQ.
+
+Lyrics come from the track's own tags. For tracks without any, Dovkie asks
+Lyrion's Music and Artist Information plugin, if it's installed, which looks them
+up online.
 
 Albums in the genre **Radio** are treated as radio shows; everything else is
 a release. Live streams are the Favorites that aren't library albums.
@@ -36,6 +42,7 @@ plain JavaScript modules with no build step:
 
 - `app.js`: the router (path → page function) and link handling
 - `pages.js`: one function per page
+- `now.js`: the Now Playing page
 - `bar.js`: the player bar; asks Lyrion for status every 2 seconds
 - `lms.js`: Lyrion API calls; loads the whole album list once
 
