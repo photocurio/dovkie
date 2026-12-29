@@ -148,7 +148,8 @@ a.now[href]:hover .track { text-decoration: underline; }
 .now-album { color: var(--accent); }
 .now-album[href]:hover { text-decoration: underline; }
 .lyrics h2 { font-size: 1.05rem; margin: 0.6rem 0 0.75rem; }
-.words { white-space: pre-line; overflow-wrap: anywhere; font-size: 1.1rem; line-height: 1.6; margin: 0 0 1.5rem; }
+.words, .timed { color: color-mix(in srgb, var(--fg) 78%, var(--bg)); }
+.words { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.6; margin: 0 0 1.5rem; }
 .timed { list-style: none; margin: 0; padding: 0; line-height: 1.6; }
 .timed li { padding: 0.15rem 0; }
 .timed .time { display: inline-block; width: 7ch; }
