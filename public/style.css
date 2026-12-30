@@ -135,9 +135,8 @@ a.now[href]:hover .track { text-decoration: underline; }
 .play-episode { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--accent); flex: none; }
 .episodes details { margin: 0.5rem 0 0 0.2rem; }
 .episodes summary { color: var(--muted); cursor: pointer; }
-.songs { margin-top: 0.4rem; columns: 2 320px; font-size: 0.9rem; }
+.songs { margin-top: 0.4rem; columns: 2 320px; line-height: 1.6; }
 .songs li { padding: 0.15rem 0; break-inside: avoid; }
-.songs .time { display: inline-block; width: 5ch; }
 
 /* Now Playing */
 .now-page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem clamp(1.5rem, 5vw, 4rem); align-items: start; }
@@ -150,11 +149,10 @@ a.now[href]:hover .track { text-decoration: underline; }
 .now-album { color: var(--accent); }
 .now-album[href]:hover { text-decoration: underline; }
 .lyrics h2 { font-size: 1.05rem; margin: 0.6rem 0 0.75rem; }
-.words, .timed { color: color-mix(in srgb, var(--fg) 78%, var(--bg)); }
+.words, .timed, .songs { color: color-mix(in srgb, var(--fg) 78%, var(--bg)); }
 .words { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.6; margin: 0 0 1.5rem; }
 .timed { list-style: none; margin: 0; padding: 0; line-height: 1.6; }
 .timed li { padding: 0.15rem 0; }
-.timed .time { display: inline-block; width: 7ch; }
 .timed .current { color: var(--accent); font-weight: 600; }
 
 /* Player bar */

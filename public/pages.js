@@ -226,7 +226,7 @@ export async function show ( [ id ] ) {
 					<span class="time">${clock( ep.duration )}</span>
 				</div>
 				${songs.length ? `<details><summary>${songs.length} songs</summary><ol class="songs">${songs.map( function ( s ) {
-					return `<li><span class="time">${clock( s.time )}</span> ${esc( s.text )}</li>`
+					return `<li>${esc( s.text )}</li>`
 				} ).join( "" )}</ol></details>` : `<p class="sub">No playlist for this episode.</p>`}
 			</li>`
 		} ).join( "" )}</ul>`,

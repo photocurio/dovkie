@@ -3,7 +3,7 @@
 // redraws when the track changes.
 
 import { rpc, loadLibrary } from "./lms.js"
-import { esc, clock, parseLrc, episodeDate } from "./pages.js"
+import { esc, parseLrc, episodeDate } from "./pages.js"
 import { nowPlaying, artUrl } from "./bar.js"
 
 export async function now () {
@@ -88,7 +88,7 @@ async function lyricsHtml ( track, isShow ) {
 	const lines = parseLrc( own ).filter( function ( l ) { return !l.header } )
 	if ( lines.length ) {
 		return `<h2>${isShow ? "Songs" : "Lyrics"}</h2><ol class="timed">${lines.map( function ( l ) {
-			return `<li data-time="${l.time}">${isShow ? `<span class="time">${clock( l.time )}</span> ` : ""}${esc( l.text )}</li>`
+			return `<li data-time="${l.time}">${esc( l.text )}</li>`
 		} ).join( "" )}</ol>`
 	}
 	if ( isShow ) return `<p class="empty">No playlist for this episode.</p>`
