@@ -21,6 +21,10 @@ back and forward 30 seconds, and seek. Its speaker button opens a panel to
 switch players and set the selected player's volume. For radio episodes the bar
 also shows the song that's on, from the episode's song list.
 
+While playback is paused or stopped, the bar has an ✕ that dismisses it. The
+queue isn't touched. The bar comes back when playback starts, from Dovkie or
+anywhere else, or with the note button in the header.
+
 [WiiM](https://www.wiimhome.com) players also get EQ buttons in that panel.
 Dovkie talks to the WiiM directly for these, since Lyrion can't set its EQ.
 

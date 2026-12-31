@@ -4,13 +4,16 @@
 // the bar controls and shows that player's volume; Lyrion keeps each player's
 // volume separate, even when they're synced. A WiiM player also gets
 // EQ preset buttons, which go through Dovkie's server (/api/eq).
+// While nothing is playing, the bar can be dismissed. It comes back when playback
+// starts, from Dovkie or anywhere else, or with the note button in the header.
 
 import { rpc } from "./lms.js"
 import { esc, clock, parseLrc, episodeDate } from "./pages.js"
 import { ICONS } from "./icons.js"
 
 const bar = document.getElementById( "bar" )
-const STORE = "dovkie.player"
+const showButton = document.getElementById( "show-bar" )
+const STORE = "dovkie.player", DISMISSED = "dovkie.dismissed"
 let players = [], player = localStorage.getItem( STORE ), status = {}, statusAt = 0
 let timer, seeking = false
 const VOLUME_STEP = 5
@@ -45,9 +48,16 @@ export async function startBar () {
 		</div>
 		<div class="seek"><span class="pos">0:00</span><input type="range" min="0" max="1" step="1" value="0" aria-label="Position"><span class="dur">0:00</span></div>
 		<div class="room">
+			<button data-act="dismiss" class="dismiss" title="Dismiss player" aria-label="Dismiss player" hidden>${ICONS.close}</button>
 			<button data-act="panel" class="room-btn" aria-expanded="false" title="Players and volume"></button>
 			<div class="room-panel" hidden></div>
 		</div>`
+	showButton.innerHTML = ICONS.note
+	showButton.addEventListener( "click", function () {
+		dismiss( false )
+		bar.querySelector( ".play" ).focus()
+	} )
+	dismiss( !!localStorage.getItem( DISMISSED ) )
 
 	bar.addEventListener( "click", function ( e ) {
 		const p = e.target.closest( "[data-player]" )
@@ -59,6 +69,10 @@ export async function startBar () {
 		if ( act === "quieter" ) return stepVolume( -VOLUME_STEP )
 		if ( act === "louder" ) return stepVolume( VOLUME_STEP )
 		if ( act === "panel" ) return togglePanel()
+		if ( act === "dismiss" ) {
+			dismiss( true )
+			return showButton.focus()
+		}
 		const now = elapsed()
 		if ( act === "prev" ) command( [ "button", "jump_rew" ] )
 		if ( act === "next" ) command( [ "playlist", "index", "+1" ] )
@@ -142,6 +156,19 @@ function togglePanel ( open = !panelOpen() ) {
 		refreshVolume()
 		refreshEq()
 	}
+}
+
+// Hides or shows the whole bar. Kept in the browser, so a reload doesn't bring a
+// dismissed bar back.
+function dismiss ( hide ) {
+	if ( hide ) {
+		togglePanel( false )
+		localStorage.setItem( DISMISSED, "1" )
+	} else {
+		localStorage.removeItem( DISMISSED )
+	}
+	bar.hidden = hide
+	showButton.hidden = !hide
 }
 
 function isWiim ( p ) {
@@ -293,6 +320,9 @@ function tick () {
 }
 
 function draw () {
+	const playing = status.mode === "play"
+	if ( playing && bar.hidden ) dismiss( false )
+	bar.querySelector( ".dismiss" ).hidden = playing
 	const track = ( status.playlist_loop || [] )[0] || {}
 	// A radio episode's title is only its date, so show the show's name first.
 	const date = track.album && episodeDate( track.title )
